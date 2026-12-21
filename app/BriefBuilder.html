@@ -1,0 +1,107 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Brief builder</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui;color:#14253b;background:#e8edf1}body{display:grid;grid-template-columns:335px 1fr;height:100vh}aside{background:white;padding:22px;overflow:auto}h1{margin:0;font-size:25px}small{color:#546174}label,summary{display:block;font-weight:600;margin:13px 0 4px;font-size:13px}summary{cursor:pointer;color:#11655d;border-top:1px solid #ddd;padding-top:10px}summary:before{content:'+  '}details[open] summary:before{content:'−  '}input:not([type=checkbox]),select,textarea,button{width:100%;font:inherit;padding:8px;border:1px solid #becad4;border-radius:6px;background:white;color:inherit}textarea{height:80px;resize:vertical}button{background:#0b6159;color:white;border:none;font-weight:bold;cursor:pointer;margin-top:10px;padding:12px}iframe{width:100%;height:100%;border:none;background:white}main{padding:18px;min-width:0}p{font-size:13px}#msg{color:#983322}@media(max-width:780px){body{display:block}main{height:90vh;padding:6px}}
+</style>
+<aside><h1>Brief builder</h1><small>Private workspace · 60 open opportunities</small>
+<form id="editor"><label for="pick">Start with an account</label><select id="pick"></select>
+<label>Customer<input required id="client"></label>
+<label>Your offering<input required id="brand" value="Meridian Review"></label>
+<label>Alternative<input required id="other" value="Existing process"></label>
+<label>Headline<textarea required id="titleText"></textarea></label>
+<label>Opening proposal<textarea id="intro" required>Bring the decision owner, supporting documents and sign-off date into one review. Compare both approaches using a recent milestone from your program.</textarea></label>
+<div id="criteria"></div>
+<details><summary>Cost assumptions &amp; next step</summary>
+<label>Reviews per year<input type="number" id="qty" min="1" max="100000" value="24" required></label>
+<label>Labor cost per hour (USD)<input type="number" id="rate" min="0" value="120" required></label>
+<label>Hours per review · your offer<input type="number" id="ours" min="0" step="0.1" value="4" required></label>
+<label>Hours per review · alternative<input type="number" id="theirs" min="0" step="0.1" value="7" required></label>
+<label>Extra annual cost of your offer (USD)<input id="fee" type="number" value="4000" required></label>
+<label>Next step<textarea id="next" required>Bring one recent review and the time each person spent on it. Together we can test both workflows and agree on a pilot target.</textarea></label>
+<label>Contact email (optional)<input id="email" type="email"></label></details>
+<label><input type="checkbox" id="demo" checked> Show fictional demo label</label>
+<p>Replace sample claims and references before customer use. Source accuracy requires human review.</p>
+<label><input id="approval" type="checkbox"> I reviewed the claims, sources and assumptions for external use.</label>
+<button>Download customer HTML ↓</button><p role="status" id="msg"></p></form></aside>
+<main><iframe title="Customer preview" sandbox="allow-scripts allow-modals"></iframe></main>
+<template id="brief">
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui;color:#10253c;overflow-wrap:anywhere}header,section,footer{padding:32px max(6%,calc((100% - 1000px)/2))}header{background:radial-gradient(ellipse at 105% 110%,#157b86,transparent 55%),#0c2037;color:white;position:relative;overflow:hidden}svg{position:absolute;right:-80px;bottom:-115px;width:410px;opacity:.55}header>*:not(svg){position:relative}nav{display:flex;justify-content:space-between;gap:12px;align-items:center;border-bottom:1px solid #ffffff40;padding-bottom:20px;font-weight:700}button,a{border:1px solid #96c7c8;border-radius:5px;color:inherit;background:transparent;text-decoration:none;padding:8px 14px;cursor:pointer;display:inline-block;font-weight:600}small{display:block;text-transform:uppercase;letter-spacing:1.6px;font-size:11px;font-weight:750;color:#08655e}header small{color:#89e2d0;margin:34px 0 10px}h1,h2{line-height:1.09;letter-spacing:-.04em;margin:10px 0 18px}h1{font-size:clamp(34px,5vw,64px);max-width:780px}h2{font-size:30px}p{max-width:660px}header p{color:#dce9f6;max-width:77%}table{border-collapse:collapse;width:100%;table-layout:fixed}th,td{padding:16px 12px;text-align:left;vertical-align:top;border-bottom:1px solid #d7e0e5}tr>*:first-child{width:24%;padding-left:0}tr>*:nth-child(2){background:#eaf8f4;color:#0b5149}cite{display:block;font-size:12px;color:#526376;margin-top:8px}section+section{background:#eff4f6}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:16px}label{font-size:14px;display:flex;flex-direction:column;justify-content:space-between}input{width:100%;font:inherit;font-weight:bold;background:white;color:inherit;border:1px solid #afc0cb;padding:10px;margin-top:6px;border-radius:5px}output{display:block;font-size:27px;font-weight:700;color:#076358;margin-top:22px}footer{padding-bottom:48px}footer a{background:#10314a;color:white}aside{font-size:13px;color:#4d6271;margin-top:10px}#badge{background:#ffe2a5;padding:6px;text-align:center;font-size:13px;color:#533b15}
+@media(max-width:600px){th,td{padding:9px 5px;font-size:13px}header p{max-width:100%}svg{opacity:.15}section{padding:24px 4%}}
+@media print{button{display:none}header,section,footer{padding:12px;color:black;background:white}header p,header small{color:black}svg{display:none}body{font-size:12px}h1{font-size:30px}h2{font-size:20px}tr,section+section{break-inside:avoid}input{padding:3px}}
+</style>
+<div id="badge">Illustrative demo · Fictional companies, claims and references</div>
+<header><svg viewBox="0 0 400 400" aria-hidden="true"><g fill="none" stroke="#8fe1d3" transform="rotate(-37 200 200)"><ellipse cx="200" cy="200" rx="195" ry="66"/><ellipse cx="200" cy="200" rx="195" ry="102"/><circle cx="200" cy="200" r="132"/><circle cx="200" cy="134" r="6" fill="white"/></g></svg>
+<nav><span data-k="brand"></span><button onclick="window.print()">Print / PDF</button></nav>
+<small>Prepared for <span data-k="client"></span></small><h1 data-k="titleText"></h1><p data-k="intro"></p></header>
+<section><small>01 / Decision criteria</small><h2>Compare the two approaches</h2>
+<table><thead><tr><th>Priority</th><th data-k="brand"></th><th data-k="other"></th></tr></thead><tbody></tbody></table></section>
+<section><small>02 / Cost model</small><h2>What would change over a year?</h2><p>Adjust the estimates to match your team’s workload.</p>
+<div class="grid"><label>Reviews per year<input type="number" min="1" step="1" id="qty" required></label><label>Hourly cost ($)<input type="number" min="0" id="rate" required></label><label><span data-k="brand"></span>Hours per review<input type="number" min="0" step=".1" id="ours" required></label><label><span data-k="other"></span>Hours per review<input type="number" min="0" step=".1" id="theirs" required></label><label>Extra annual cost of proposed offer ($)<input type="number" id="fee" required></label></div>
+<output aria-live="polite"></output><aside>Estimated labor value = annual reviews × hours saved per review × hourly cost. We subtract the additional annual cost of the proposed offer. This scenario assumes the same scope and quality. Time saved may not translate into cash savings.</aside></section>
+<footer><small>03 / Next step</small><h2>Test the assumptions together</h2><p data-k="next"></p><a>Request a working session ↗</a></footer>
+</template>
+<script>
+const accounts=[["Quartz Finch Spacecraft", "spacecraft acceptance"], ["Red Meridian Spacecraft", "spacecraft acceptance"], ["Tidal Pine Avionics", "avionics supplier approval"], ["Vela Crest Launch Services", "launch reservations"], ["Frost Arc Spaceports", "site access"], ["Alder Sky Flight Systems", "flight readiness reviews"], ["Kestrel Vale Avionics", "avionics supplier approval"], ["Aster Vale Launch Services", "launch reservations"], ["Vela Crest Aerospace", "supplier qualification"], ["Quartz Finch Spaceports", "site access"], ["Aster Vale Avionics", "avionics supplier approval"], ["Aster Vale Aerospace", "supplier qualification"], ["Birch Horizon Rocket Works", "delivery milestones"], ["Mica Bay Flight Systems", "flight readiness reviews"], ["Silver Mesa Spaceports", "site access"], ["Kestrel Vale Satellite Systems", "fleet support"], ["Sable Peak Spacecraft", "spacecraft acceptance"], ["Kestrel Vale Lunar Logistics", "cargo commitments"], ["Indigo Mesa Avionics", "avionics supplier approval"], ["Cobalt Trail Lunar Logistics", "cargo commitments"], ["Copper Halo Launch Services", "launch reservations"], ["Cinder Ridge Spaceports", "site access"], ["Lumen Harbor Spacecraft", "spacecraft acceptance"], ["Indigo Mesa Flight Systems", "flight readiness reviews"], ["Sable Peak Launch Services", "launch reservations"], ["Vela Crest Orbital Transport", "payload integration"], ["Copper Halo Flight Systems", "flight readiness reviews"], ["Silver Mesa Avionics", "avionics supplier approval"], ["Sable Peak Avionics", "avionics supplier approval"], ["Mica Bay Lunar Logistics", "cargo commitments"], ["Copper Halo Orbital Transport", "payload integration"], ["Indigo Mesa Aerospace", "supplier qualification"], ["Frost Arc Satellite Systems", "fleet support"], ["Juniper Arc Avionics", "avionics supplier approval"], ["Alder Sky Lunar Logistics", "cargo commitments"], ["Birch Horizon Satellite Systems", "fleet support"], ["Frost Arc Aerospace", "supplier qualification"], ["Sable Peak Spaceports", "site access"], ["Indigo Mesa Satellite Systems", "fleet support"], ["Sable Peak Aerospace", "supplier qualification"], ["Mica Bay Spaceports", "site access"], ["Copper Halo Satellite Systems", "fleet support"], ["Red Meridian Spaceports", "site access"], ["Sable Peak Rocket Works", "delivery milestones"], ["Vela Crest Flight Systems", "flight readiness reviews"], ["Alder Sky Satellite Systems", "fleet support"], ["Cobalt Trail Orbital Transport", "payload integration"], ["Lumen Harbor Aerospace", "supplier qualification"], ["Copper Halo Avionics", "avionics supplier approval"], ["Cobalt Trail Aerospace", "supplier qualification"], ["Indigo Mesa Rocket Works", "delivery milestones"], ["Silver Mesa Launch Services", "launch reservations"], ["Vela Crest Avionics", "avionics supplier approval"], ["Mica Bay Launch Services", "launch reservations"], ["Frost Arc Lunar Logistics", "cargo commitments"], ["Red Meridian Aerospace", "supplier qualification"], ["Birch Horizon Aerospace", "supplier qualification"], ["Juniper Arc Lunar Logistics", "cargo commitments"], ["Tidal Pine Lunar Logistics", "cargo commitments"], ["Juniper Arc Rocket Works", "delivery milestones"]];
+const $=id=>document.getElementById(id);
+const samples=[
+['Decision ownership','One named approver per milestone.','Each team assigns its own reviewer.'],
+['Evidence collection','A shared checklist links each item to a supporting document.','Teams circulate documents by email.'],
+['Transition effort','The first review includes a setup workshop.','No migration or new training required.']];
+accounts.forEach(([name],i)=>$('pick').add(new Option(name,i)));
+samples.forEach((row,i)=>{
+ const d=document.createElement('details');
+ d.innerHTML='<summary>Comparison '+(i+1)+' · '+row[0]+'</summary>';
+ ['Priority','Your approach','Alternative','Your source','Alternative source'].forEach((label,j)=>{
+ const field=document.createElement('label');field.textContent=label;
+ const input=document.createElement(j===1||j===2?'textarea':'input');
+ input.id='f'+i+j;input.required=true;input.value=row[j]||((j===3?'Demo proposal §':'Demo process notes §')+(i+1));
+ field.append(input);d.append(field);
+ });$('criteria').append(d);
+});
+function selectAccount(){
+ const [name,topic]=accounts[+$('pick').value];
+ $('client').value=name;$('titleText').value='Simplify '+topic+' reviews.'; 
+ $('titleText').value=$('titleText').value.replace('reviews reviews','reviews');
+}
+function calculate(){
+ const fields=[...document.querySelectorAll('input')],out=document.querySelector('output');
+ if(fields.some(x=>!x.validity.valid)){out.textContent='Check the highlighted inputs.';return}
+ const [q,r,a,b,f]=fields.map(x=>x.valueAsNumber);
+ const value=q*r*(b-a)-f;
+ out.textContent=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2}).format(Math.abs(value))+(value<0?' additional annual cost':value>0?' estimated annual benefit':' · break-even');
+}
+function render(){
+ const t=$('brief').content.cloneNode(true);
+ if(!$('demo').checked)t.querySelector('#badge').remove();
+ t.querySelectorAll('[data-k]').forEach(x=>x.textContent=$(x.dataset.k).value);
+ for(let i=0;i<3;i++){
+ const tr=document.createElement('tr');
+ for(let j=0;j<3;j++){
+ const cell=document.createElement(j?'td':'th');cell.textContent=$('f'+i+j).value;
+ if(j){const cite=document.createElement('cite');cite.textContent=$('f'+i+(j+2)).value;cell.append(cite)}
+ tr.append(cell);
+ }t.querySelector('tbody').append(tr);
+ }
+ t.querySelectorAll('input').forEach(x=>x.setAttribute('value',$(x.id).value));
+ const a=t.querySelector('a');if($('email').value)a.href='mailto:'+encodeURIComponent($('email').value).replace('%40','@');else a.remove();
+ const wrap=document.createElement('div');wrap.append(t);
+ const title=document.createElement('title');title.textContent=$('client').value+' | Decision brief';
+ return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+title.outerHTML+'<body>'+wrap.innerHTML+'<script>'+calculate.toString()+';document.addEventListener("input",calculate);calculate();<\/script></body></html>';
+}
+function refresh(){document.querySelector('iframe').srcdoc=render()}
+$('editor').oninput=e=>{
+ if(e.target===$('pick'))selectAccount();
+ if(e.target!==$('approval'))$('approval').checked=false;
+ $('msg').textContent='';refresh()
+};
+$('editor').addEventListener('invalid',e=>{const d=e.target.closest('details');if(d)d.open=true},true);
+$('editor').onsubmit=e=>{
+ e.preventDefault();
+ const fields=[...document.querySelectorAll('aside input[required],aside textarea')];
+ if(fields.some(x=>!x.value.trim()))return $('msg').textContent='Complete all comparison and source fields.';
+ if(!$('demo').checked&&(!$('approval').checked||fields.some(x=>/demo proposal|demo process notes/i.test(x.value))))return $('msg').textContent='Replace demo references in all three comparisons and confirm your review.';
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([render()],{type:'text/html'}));a.download=$('client').value.replace(/[^a-z0-9]+/gi,'-')+'-brief.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+ $('msg').textContent='Customer HTML generated.';
+};
+selectAccount();refresh();
+</script></html>

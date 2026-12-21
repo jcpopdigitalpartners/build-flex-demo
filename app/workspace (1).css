@@ -1,0 +1,370 @@
+.nova,
+.nova * {
+  box-sizing: border-box;
+}
+.nova {
+  background: #f2f4f6;
+  color: #132234;
+  display: grid;
+  grid-template-columns: 310px minmax(0, 1fr);
+  min-height: 100vh;
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+}
+.nova aside {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100vh;
+  overflow: auto;
+  background: #081422;
+  color: #edf5ff;
+  padding: 30px 24px;
+}
+.nova .logo {
+  font-size: 21px;
+  font-weight: 780;
+  letter-spacing: 0.1em;
+  margin-bottom: 35px;
+}
+.nova .logo span,
+.nova aside dt,
+.nova aside .fine {
+  color: #9cabbc;
+}
+.nova .logo b {
+  color: #ff783c;
+}
+.nova label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  margin: 12px 0;
+}
+.nova :is(input:not([type='checkbox']), textarea, select) {
+  display: block;
+  margin-top: 6px;
+  width: 100%;
+  font: 400 15px/1.4 system-ui;
+  border: 1px solid #cdd4db;
+  background: white;
+  color: #152334;
+  border-radius: 6px;
+  padding: 10px;
+}
+.nova aside :is(input[type='search'], select) {
+  background: #152435;
+  color: white;
+  border-color: #344459;
+}
+.nova input[type='checkbox'] {
+  accent-color: #c44710;
+}
+.nova button {
+  background: transparent;
+  font: 600 14px system-ui;
+  cursor: pointer;
+  color: inherit;
+  border: 0;
+  padding: 8px 0;
+}
+.nova button:hover {
+  color: #ce490d;
+}
+.nova .cta {
+  background: #ff773b;
+  color: #121a24;
+  border-radius: 6px;
+  padding: 12px 18px;
+  margin-top: 12px;
+}
+.nova .cta:hover {
+  background: #ff925c;
+  color: #111;
+}
+.nova button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.nova :focus-visible {
+  outline: 3px solid #2085e3;
+  outline-offset: 2px;
+}
+.nova .hits button {
+  display: block;
+  text-align: left;
+}
+.nova .price {
+  font-size: 32px;
+  letter-spacing: -1px;
+  margin-top: 30px;
+  font-weight: 600;
+}
+.nova small {
+  font: 600 11px/1.6 monospace;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+  color: #54697c;
+}
+.nova aside small,
+.nova .hero small {
+  color: #ff9867;
+}
+.nova dl {
+  margin: 25px 0;
+  padding: 14px 0;
+  border-block: 1px solid #334357;
+}
+.nova dl div {
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 0;
+  font-size: 14px;
+}
+.nova dd {
+  margin: 0;
+}
+.nova p {
+  margin: 9px 0 15px;
+}
+.nova .fine {
+  font-size: 12px;
+  margin-top: 30px;
+}
+.nova .desk {
+  width: 100%;
+  max-width: 1330px;
+  min-width: 0;
+  margin: auto;
+  margin-top: 0;
+  padding: 36px clamp(16px, 4vw, 64px);
+}
+.nova h1,
+.nova h2,
+.nova h3 {
+  line-height: 1.14;
+  font-weight: 620;
+  letter-spacing: -0.035em;
+  margin: 8px 0 12px;
+}
+.nova h1 {
+  font-size: clamp(27px, 3vw, 42px);
+}
+.nova h2 {
+  font-size: 28px;
+}
+.nova h3 {
+  font-size: 21px;
+}
+.nova nav {
+  display: flex;
+  gap: clamp(13px, 2vw, 32px);
+  overflow: auto;
+  border-bottom: 1px solid #cdd5db;
+  margin: 14px 0 24px;
+}
+.nova nav button {
+  white-space: nowrap;
+  padding: 15px 0;
+  border-bottom: 3px solid transparent;
+  color: #506071;
+}
+.nova nav button[aria-selected='true'] {
+  border-color: #f56220;
+  color: #0c1d2c;
+}
+.nova nav button:focus-visible {
+  outline-offset: -3px;
+}
+.nova [hidden] {
+  display: none !important;
+}
+.nova .card,
+.nova .hero {
+  padding: clamp(18px, 2.3vw, 36px);
+  border-radius: 12px;
+  border: 1px solid #dde3e7;
+  background: white;
+  margin-bottom: 18px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.nova .hero {
+  background:
+    linear-gradient(90deg, #06101d 12%, transparent),
+    url('/horizon.svg') right center/auto 100% no-repeat,
+    #060c16;
+  color: white;
+  padding: clamp(24px, 4vw, 55px);
+}
+.nova .hero h2 {
+  font-size: clamp(30px, 3.5vw, 53px);
+  max-width: 68%;
+}
+.nova .hero p {
+  max-width: 60%;
+}
+.nova .split,
+.nova .row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.nova .row {
+  border-top: 1px solid #cdd4db;
+  padding: 22px 0;
+  align-items: center;
+}
+.nova .split label {
+  margin: 4px 0;
+}
+.nova .scroll {
+  overflow: auto;
+}
+.nova table {
+  border-collapse: collapse;
+  white-space: nowrap;
+  width: 100%;
+  font-size: 14px;
+}
+.nova td,
+.nova th {
+  text-align: right;
+  border-bottom: 1px solid #dee4ec;
+  padding: 12px 7px;
+}
+.nova tr > *:first-child {
+  text-align: left;
+}
+.nova tbody tr:last-child {
+  font-weight: bold;
+}
+.nova .ai article {
+  white-space: pre-wrap;
+  border-top: 1px solid #cdd4db;
+  margin-top: 25px;
+  padding-top: 15px;
+}
+.nova .review {
+  display: flex;
+  gap: 8px 22px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px 20px;
+}
+.nova .review > * {
+  margin: 0;
+}
+.nova .review p {
+  font-size: 13px;
+  width: 100%;
+}
+.nova iframe {
+  width: 100%;
+  border: 0;
+  min-height: 74vh;
+  border-radius: 10px;
+  background: white;
+}
+@media (max-width: 900px) {
+  .nova {
+    grid-template-columns: 248px minmax(0, 1fr);
+  }
+  .nova aside {
+    padding: 18px 14px;
+  }
+  .nova .split,
+  .nova .row {
+    display: block;
+  }
+  .nova .split label {
+    margin-bottom: 12px;
+  }
+  .nova .price {
+    font-size: 27px;
+  }
+  .nova nav {
+    flex-wrap: wrap;
+    gap: 0 15px;
+  }
+  .nova nav button {
+    padding: 8px 0;
+  }
+}
+@media (max-width: 690px) {
+  .nova {
+    display: block;
+  }
+  .nova aside {
+    position: static;
+    height: auto;
+    padding: 16px;
+  }
+  .nova .logo,
+  .nova aside p,
+  .nova .price,
+  .nova .fine {
+    margin: 3px 0;
+  }
+  .nova dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px 12px;
+    margin: 10px 0;
+    padding: 5px 0;
+  }
+  .nova dl div {
+    gap: 6px;
+    font-size: 12px;
+  }
+  .nova .desk {
+    padding-top: 20px;
+  }
+  .nova .hero h2,
+  .nova .hero p {
+    max-width: 100%;
+  }
+}
+@media print {
+  .nova {
+    display: block;
+    background: white;
+  }
+  .nova aside,
+  .nova nav,
+  .nova form,
+  .nova button,
+  .nova .review {
+    display: none;
+  }
+  .nova .desk {
+    padding: 0;
+  }
+}
+
+.nova-entry {
+  min-height: 100vh;
+  min-height: 100dvh;
+  box-sizing: border-box;
+  display: grid;
+  align-items: center;
+  padding: clamp(24px, 8vw, 130px);
+  color: #f7f9fc;
+  background: linear-gradient(90deg,#060c16 12%,#060c16e6 40%,transparent 95%),
+    url('/horizon.svg') right bottom / auto 100% no-repeat, #060c16;
+  font: 17px/1.65 system-ui,sans-serif;
+}
+.nova-entry form {max-width: 560px}
+.entry-brand {font: 700 14px monospace; letter-spacing: 2px}
+.entry-brand span {color:#ff8147; font-size:24px; vertical-align:middle}
+.nova-entry h1 {margin:42px 0 20px;font-size:clamp(36px,4.4vw,62px);line-height:1.07;letter-spacing:-.045em;font-weight:620}
+.nova-entry p {color:#d9e2ee;margin:0 0 28px}
+.nova-entry label {border-top:1px solid #405065;padding:24px 0;cursor:pointer;display:flex;gap:12px;align-items:center;font-weight:600}
+.nova-entry input {width:21px;height:21px;flex:none;margin:0;accent-color:#ff8349;cursor:pointer}
+.nova-entry button {display:flex;justify-content:space-between;align-items:center;padding:14px 20px;width:100%;border:0;border-radius:7px;background:#ff8046;color:#091524;font:700 16px system-ui;cursor:pointer}
+.nova-entry button:disabled {background:#28374a;color:#b8c5d5;cursor:not-allowed}
+.nova-entry button:not(:disabled):hover {background:#ff9e72}
+.nova-entry :focus-visible {outline:3px solid #ffac7e;outline-offset:5px}
+@media(max-width:960px){.nova-entry{background-image:linear-gradient(#060c16da,#060c16d9),url('/horizon.svg');padding:28px;font-size:16px}}
