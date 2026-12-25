@@ -425,12 +425,21 @@ function Workspace() {
   const [tab, show] = useState(0);
   const [drafts, save] = useState<Record<string, Draft>>({});
   const [search, filter] = useState('');
+  const [repSearch, setRepSearch] = useState('');
+  const [regionFilter, setRegionFilter] = useState('');
   const deal = enterprise.find((o) => o.id === id)!;
   const matches = enterprise.filter((o) =>
     [o.account, o.rep, o.id, o.workflow, o.segment]
       .join(' ')
       .toLowerCase()
       .includes(search.trim().toLowerCase()),
+  );
+  const regions = Array.from(new Set(reps.map((rep) => rep.region).filter(Boolean))).sort();
+  const repQuery = repSearch.trim().toLowerCase();
+  const filteredReps = reps.filter(
+    (rep) =>
+      rep.rep.toLowerCase().includes(repQuery) &&
+      (!regionFilter || rep.region === regionFilter),
   );
   const d = drafts[id] ?? initial(deal);
   function update(patch: Partial<Draft>) {
@@ -685,8 +694,33 @@ function Workspace() {
                       {s.name} · {s.open} open · {money(s.pipelineUSD)}
                     </p>
                   ))}
+                  <h3>Salespeople</h3>
+                  <div className="rep-filters">
+                    <input
+                      type="search"
+                      aria-label="Search salespeople"
+                      placeholder="Search name"
+                      value={repSearch}
+                      onChange={(event) => setRepSearch(event.target.value)}
+                    />
+                    <select
+                      aria-label="Filter salespeople by region"
+                      value={regionFilter}
+                      onChange={(event) => setRegionFilter(event.target.value)}
+                    >
+                      <option value="">All regions</option>
+                      {regions.map((region) => (
+                        <option key={region} value={region}>
+                          {region}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="rep-count" role="status">
+                      {filteredReps.length}/{reps.length}
+                    </span>
+                  </div>
                   <div className="scroll">
-                    <table>
+                    <table aria-label="Sales metrics by salesperson">
                       <thead>
                         <tr>
                           {[
@@ -703,8 +737,8 @@ function Workspace() {
                         </tr>
                       </thead>
                       <tbody>
-                        {[...reps, { rep: 'Team', region: 'All', ...team }].map(
-                          (r) => (
+                        <>
+                          {filteredReps.map((r) => (
                             <tr key={r.rep}>
                               {[
                                 r.rep,
@@ -718,8 +752,26 @@ function Workspace() {
                                 <td key={j}>{v}</td>
                               ))}
                             </tr>
-                          ),
-                        )}
+                          ))}
+                          {filteredReps.length === 0 && (
+                            <tr>
+                              <td colSpan={7}>No salespeople match these filters.</td>
+                            </tr>
+                          )}
+                          <tr className="team-total">
+                            {[
+                              'Team',
+                              'All',
+                              team.won,
+                              team.lost,
+                              team.winRate,
+                              money(team.bookingsUSD),
+                              money(team.pipelineUSD),
+                            ].map((v, j) => (
+                              <td key={j}>{v}</td>
+                            ))}
+                          </tr>
+                        </>
                       </tbody>
                     </table>
                   </div>
