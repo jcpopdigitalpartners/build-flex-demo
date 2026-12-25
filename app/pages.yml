@@ -1,0 +1,62 @@
+name: Publish sales demo
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/configure-pages@v5
+        id: pages
+      - run: npm ci
+      - name: Prepare static export in the temporary runner checkout
+        run: |
+          cat > next.config.ts <<'CONFIG'
+          export default {
+            output: 'export',
+            basePath: process.env.PAGES_BASE_PATH || '',
+            trailingSlash: true,
+          };
+          CONFIG
+          cp public/assembly.svg app/assembly.svg
+          sed -i 's|/assembly.svg|./assembly.svg|g' app/workspace.css
+          cat > app/layout.tsx <<'LAYOUT'
+          import type { ReactNode } from 'react';
+          export default function Layout({ children }: { children: ReactNode }) {
+            return <html lang="en"><body style={{margin:0}}>{children}</body></html>;
+          }
+          LAYOUT
+          sed -i "/const response = await fetch(endpoint/i\  throwIfHosted();" app/page.tsx
+          echo "function throwIfHosted() { if (window.location.hostname !== 'localhost') throw new Error('AI requires the local demo with Ollama.'); }" >> app/page.tsx
+      - run: npm run build
+        env:
+          PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+      - name: Check export and exclude standalone legacy builders
+        run: |
+          test -s out/index.html
+          rm -f out/mission-studio.html out/BriefBuilder.html
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: out
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
