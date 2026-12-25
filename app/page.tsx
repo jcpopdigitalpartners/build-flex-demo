@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 
-import brief from './brief.json';
+import briefs from './briefs.json';
 import './workspace.css';
 import records from './synthetic-sales.json';
 
@@ -327,7 +327,7 @@ function claims(d: Draft) {
 }
 function buildBrief(d: Draft) {
   const t = document.createElement('template');
-  t.innerHTML = brief.template;
+  t.innerHTML = briefs.boltline.template;
   const root = t.content;
   if (!d.demo) root.querySelector('#badge')?.remove();
   root.querySelectorAll<HTMLElement>('[data-k]').forEach((el) => {
@@ -362,7 +362,7 @@ function buildBrief(d: Draft) {
     '<body>' +
     t.innerHTML +
     '<script>' +
-    brief.calc +
+    briefs.boltline.calc +
     '</script></body></html>'
   );
 }
