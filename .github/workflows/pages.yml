@@ -43,8 +43,6 @@ jobs:
 
           cp public/assembly.svg app/assembly.svg
 
-          sed -i 's|/assembly.svg|./assembly.svg|g' app/workspace.css
-
           cat > app/layout.tsx <<'LAYOUT'
           import type { ReactNode } from 'react';
           export default function Layout({ children }: { children: ReactNode }) {
