@@ -1,9 +1,10 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 
 import briefs from './briefs.json';
 import './workspace.css';
+import enablementRecords from './synthetic-enablement.json';
 import records from './synthetic-sales.json';
 
 function textField(value: unknown): string {
@@ -29,6 +30,34 @@ type Deal = ReturnType<typeof normalize>;
 const openDeals = deals.filter((d) => d.stage !== 'Won' && d.stage !== 'Lost');
 const enterprise = openDeals.slice().sort((a, b) => b.usd - a.usd);
 const money = (value: number) => '$' + value.toLocaleString('en-US');
+const percentOf = (value: number, total: number) =>
+  total > 0 ? (100 * value) / total : 0;
+type EnablementStatus = 'good' | 'watch' | 'bad';
+const enablementThresholds = {
+  training: { good: 90, watch: 75 },
+  content: { good: 70, watch: 50 },
+  rampDays: { good: 45, watch: 60 },
+  winRateGap: { good: 5, watch: 0 },
+};
+function higherIsBetterStatus(
+  value: number,
+  good: number,
+  watch: number,
+): EnablementStatus {
+  return value >= good ? 'good' : value >= watch ? 'watch' : 'bad';
+}
+function lowerIsBetterStatus(
+  value: number,
+  good: number,
+  watch: number,
+): EnablementStatus {
+  return value <= good ? 'good' : value <= watch ? 'watch' : 'bad';
+}
+const enablementStatusLabels: Record<EnablementStatus, string> = {
+  good: 'Good',
+  watch: 'Watch',
+  bad: 'Needs attention',
+};
 const snapshot = 'Synthetic sales data • December 20, 2026';
 
 function summarize(rows: Deal[]) {
@@ -57,8 +86,62 @@ const reps = Array.from(new Set(deals.map((d) => d.rep)))
     return { rep, region: rows[0].region, ...summarize(rows) };
   });
 
+const repProfiles: Record<string, { title: string; bio: string }> = {
+  'Avery Chen': {
+    title: 'Workflow systems lead',
+    bio: 'Builds practical, traceable workflows for complex hardware teams.',
+  },
+  'Imani Brooks': {
+    title: 'Integration strategist',
+    bio: 'Connects operations data into clear, reviewable handoffs.',
+  },
+  'Jules Park': {
+    title: 'Quality process advisor',
+    bio: 'Focuses on reliable part records, measurable pilots, and clean audit trails.',
+  },
+  'Kai Morgan': {
+    title: 'Manufacturing workflow designer',
+    bio: 'Maps inventory, work instructions, and approvals into one operational view.',
+  },
+  'Noor Ellis': {
+    title: 'Hardware operations advisor',
+    bio: 'Scopes practical pilots around traceability and cross-site work.',
+  },
+  'Sam Rivera': {
+    title: 'Technical partnerships',
+    bio: 'Turns technical requirements into clear plans teams can validate.',
+  },
+};
+
+function demoHandles(name: string) {
+  const slug = name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+  const underscoreSlug = slug.replace(/-/g, '_');
+  return {
+    linkedin: `buildflex-demo26-${slug}`,
+    instagram: `buildflex_demo26_${underscoreSlug}`,
+    github: `buildflex-demo26-${slug}`,
+  };
+}
+
+function pieSlicePath(startPercent: number, endPercent: number) {
+  if (endPercent - startPercent >= 99.9999) {
+    return 'M 50 50 L 50 0 A 50 50 0 1 1 50 100 A 50 50 0 1 1 50 0 Z';
+  }
+
+  const point = (percent: number) => {
+    const angle = (percent / 100) * 2 * Math.PI - Math.PI / 2;
+    return `${(50 + 50 * Math.cos(angle)).toFixed(4)} ${(50 + 50 * Math.sin(angle)).toFixed(4)}`;
+  };
+  const largeArc = endPercent - startPercent > 50 ? 1 : 0;
+  return `M 50 50 L ${point(startPercent)} A 50 50 0 ${largeArc} 1 ${point(endPercent)} Z`;
+}
+
 const endpoint = 'http://127.0.0.1:11434/api/generate';
 const model = 'qwen';
+const isStaticHosted = process.env.NEXT_PUBLIC_STATIC_HOSTED === 'true';
 
 const studies = Array.from(new Set(deals.map((d) => d.workflow)))
   .sort()
@@ -72,6 +155,27 @@ const sectors = Array.from(new Set(deals.map((d) => d.segment)))
     name,
     ...summarize(deals.filter((d) => d.segment === name)),
   }));
+const workflowsByPipeline = [...studies].sort(
+  (a, b) => b.pipelineUSD - a.pipelineUSD || a.name.localeCompare(b.name),
+);
+const sectorsByPipeline = [...sectors].sort(
+  (a, b) => b.pipelineUSD - a.pipelineUSD || a.name.localeCompare(b.name),
+);
+const workflowColors: Record<string, string> = {
+  'Boltline Agent': '#c65325',
+  'Configuration history': '#6858a5',
+  Integrations: '#2f7f82',
+  'Order tracking': '#4d78a8',
+  'Part genealogy': '#ac6d2f',
+  'Work plans': '#59834f',
+};
+const industryColors: Record<string, string> = {
+  'Advanced manufacturing': '#b2772f',
+  'Alternative energy': '#44825c',
+  'Medical and biotech': '#b65268',
+  'Space and defense': '#7564a8',
+  Universities: '#477ba0',
+};
 const productContext = [
   'Independent Boltline simulation. All customers, forecast values, volumes, times and outcomes are fictional. USD is a simulated first-year opportunity amount, never vendor pricing.',
   'Boltline connects hardware inventory, installed configurations, work plans and orders. Integrations include built-in connectors, Violet Labs and GraphQL. Confirm specific mappings.',
@@ -153,6 +257,13 @@ function RequestPanel({ mode, selected }: { mode: Mode; selected: Deal }) {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isStaticHosted) {
+      setResult({
+        status: 'error',
+        message: 'AI features are available in the local demo with Ollama, not on GitHub Pages.',
+      });
+      return;
+    }
     const request = input.trim();
     if (!request || loading) return;
 
@@ -184,6 +295,11 @@ function RequestPanel({ mode, selected }: { mode: Mode; selected: Deal }) {
           ? selected.priority
           : 'Team totals and selected opportunity · Q4 to date'}
       </p>
+      {isStaticHosted && (
+        <p className="note" role="note">
+          AI features require the local demo with Ollama and are unavailable on GitHub Pages.
+        </p>
+      )}
       <form onSubmit={handleSubmit}>
         <label htmlFor={mode} className="block text-sm text-gray-700">
           {isPlan
@@ -205,7 +321,7 @@ function RequestPanel({ mode, selected }: { mode: Mode; selected: Deal }) {
         />
         <button
           type="submit"
-          disabled={loading || !input.trim()}
+          disabled={isStaticHosted || loading || !input.trim()}
           className={buttonClass}
         >
           {isPlan ? 'Generate Action Plan' : 'Ask Metrics'}
@@ -427,7 +543,76 @@ function Workspace() {
   const [search, filter] = useState('');
   const [repSearch, setRepSearch] = useState('');
   const [regionFilter, setRegionFilter] = useState('');
+  const [workflowFilter, setWorkflowFilter] = useState('');
+  const [hoveredPieIndustry, setHoveredPieIndustry] = useState<string | null>(
+    null,
+  );
+  const [activeRepProfile, setActiveRepProfile] = useState<{
+    rep: string;
+    left: number;
+    top: number;
+    maxHeight: number;
+    placement: 'above' | 'below';
+  } | null>(null);
+  const profileCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const deal = enterprise.find((o) => o.id === id)!;
+  const ownerEnablement = enablementRecords.find(
+    (record) => record.rep === deal.rep,
+  );
+  const ownerEnablementMetrics = ownerEnablement
+    ? (() => {
+        const contentDeals =
+          ownerEnablement.contentWins + ownerEnablement.contentLosses;
+        const noContentDeals =
+          ownerEnablement.noContentWins + ownerEnablement.noContentLosses;
+        const contentWinRate = percentOf(
+          ownerEnablement.contentWins,
+          contentDeals,
+        );
+        const noContentWinRate = percentOf(
+          ownerEnablement.noContentWins,
+          noContentDeals,
+        );
+        const trainingCompletion = percentOf(
+          ownerEnablement.trainingCompleted,
+          ownerEnablement.trainingAssigned,
+        );
+        const contentUtilization = percentOf(
+          contentDeals,
+          contentDeals + noContentDeals,
+        );
+        const winRateGap = contentWinRate - noContentWinRate;
+        return {
+          trainingCompletion,
+          trainingStatus: higherIsBetterStatus(
+            trainingCompletion,
+            enablementThresholds.training.good,
+            enablementThresholds.training.watch,
+          ),
+          contentUtilization,
+          contentStatus: higherIsBetterStatus(
+            contentUtilization,
+            enablementThresholds.content.good,
+            enablementThresholds.content.watch,
+          ),
+          contentDeals,
+          noContentDeals,
+          rampStatus: lowerIsBetterStatus(
+            ownerEnablement.daysToFirstQualifiedOpportunity,
+            enablementThresholds.rampDays.good,
+            enablementThresholds.rampDays.watch,
+          ),
+          contentWinRate,
+          noContentWinRate,
+          winRateGap,
+          winRateStatus: higherIsBetterStatus(
+            winRateGap,
+            enablementThresholds.winRateGap.good,
+            enablementThresholds.winRateGap.watch,
+          ),
+        };
+      })()
+    : null;
   const matches = enterprise.filter((o) =>
     [o.account, o.rep, o.id, o.workflow, o.segment]
       .join(' ')
@@ -441,7 +626,103 @@ function Workspace() {
       rep.rep.toLowerCase().includes(repQuery) &&
       (!regionFilter || rep.region === regionFilter),
   );
+  const selectedWorkflow = studies.find(
+    (study) => study.name === workflowFilter,
+  );
+  const selectedWorkflowDeals = selectedWorkflow
+    ? deals.filter((deal) => deal.workflow === selectedWorkflow.name)
+    : [];
+  const workflowIndustryBreakdown = selectedWorkflow
+    ? Array.from(
+        new Set(selectedWorkflowDeals.map((deal) => deal.segment)),
+      )
+        .map((name) => ({
+          name,
+          ...summarize(
+            selectedWorkflowDeals.filter((deal) => deal.segment === name),
+          ),
+        }))
+        .filter((sector) => sector.open > 0)
+        .sort(
+          (a, b) =>
+            b.pipelineUSD - a.pipelineUSD || a.name.localeCompare(b.name),
+        )
+    : sectorsByPipeline;
+  const workflowPieSlices = selectedWorkflow
+    ? workflowIndustryBreakdown.reduce<{
+        end: number;
+        slices: {
+          name: string;
+          start: number;
+          end: number;
+          pipelineUSD: number;
+          color: string;
+        }[];
+      }>(
+        (share, sector) => {
+          const end =
+            share.end +
+            percentOf(sector.pipelineUSD, selectedWorkflow.pipelineUSD);
+          return {
+            end,
+            slices: [
+              ...share.slices,
+              {
+                name: sector.name,
+                start: share.end,
+                end,
+                pipelineUSD: sector.pipelineUSD,
+                color: industryColors[sector.name] ?? '#718096',
+              },
+            ],
+          };
+        },
+        { end: 0, slices: [] },
+      ).slices
+    : [];
+  const hoveredPieSlice = workflowPieSlices.find(
+    (slice) => slice.name === hoveredPieIndustry,
+  );
+  function keepRepProfileOpen() {
+    if (profileCloseTimer.current !== null) {
+      clearTimeout(profileCloseTimer.current);
+      profileCloseTimer.current = null;
+    }
+  }
+  function showRepProfile(rep: string, trigger: HTMLButtonElement) {
+    keepRepProfileOpen();
+    const rect = trigger.getBoundingClientRect();
+    const cardWidth = Math.min(250, window.innerWidth - 16);
+    const belowSpace = window.innerHeight - rect.bottom - 8;
+    const aboveSpace = rect.top - 8;
+    const placement =
+      belowSpace >= 190 || belowSpace >= aboveSpace ? 'below' : 'above';
+    const availableSpace = Math.max(
+      48,
+      placement === 'below' ? belowSpace : aboveSpace,
+    );
+    setActiveRepProfile({
+      rep,
+      left: Math.max(8, Math.min(rect.left, window.innerWidth - cardWidth - 8)),
+      top: placement === 'below' ? rect.bottom + 4 : rect.top - 4,
+      maxHeight: availableSpace,
+      placement,
+    });
+  }
+  function scheduleRepProfileClose() {
+    keepRepProfileOpen();
+    profileCloseTimer.current = setTimeout(() => {
+      setActiveRepProfile(null);
+      profileCloseTimer.current = null;
+    }, 250);
+  }
   const d = drafts[id] ?? initial(deal);
+  const shownProfile = activeRepProfile
+    ? {
+        ...repProfiles[activeRepProfile.rep],
+        handles: demoHandles(activeRepProfile.rep),
+      }
+    : null;
   function update(patch: Partial<Draft>) {
     save((prev) => ({ ...prev, [id]: { ...d, approved: false, ...patch } }));
   }
@@ -671,29 +952,380 @@ function Workspace() {
                     <button onClick={() => show(4)}>Review comparison →</button>
                   </section>
                 </div>
+                {ownerEnablement && ownerEnablementMetrics ? (
+                  <section className="metrics-enablement">
+                    <div className="metrics-enablement-heading">
+                      <div>
+                        <h3 className="metrics-enablement-title">
+                          <span>Sales enablement</span>
+                          <span>{deal.rep}</span>
+                        </h3>
+                        <small>
+                          Owner-specific readiness, content use, ramp time, and
+                          outcomes
+                        </small>
+                      </div>
+                      <span>Illustrative synthetic data</span>
+                    </div>
+                    <div className="metrics-kpis metrics-enablement-kpis">
+                      <div
+                        className="metrics-kpi"
+                        data-status={ownerEnablementMetrics.trainingStatus}
+                      >
+                        <small className="metrics-enablement-card-title">
+                          <span>Training</span>
+                          <span>completion</span>
+                        </small>
+                        <strong>
+                          {ownerEnablementMetrics.trainingCompletion.toFixed(1)}
+                          %
+                        </strong>
+                        <span className="metrics-enablement-status">
+                          {
+                            enablementStatusLabels[
+                              ownerEnablementMetrics.trainingStatus
+                            ]
+                          }
+                        </span>
+                        <small className="metrics-enablement-detail">
+                          {ownerEnablement.trainingCompleted} of{' '}
+                          {ownerEnablement.trainingAssigned} modules complete
+                        </small>
+                      </div>
+                      <div
+                        className="metrics-kpi"
+                        data-status={ownerEnablementMetrics.contentStatus}
+                      >
+                        <small className="metrics-enablement-card-title">
+                          <span>Content</span>
+                          <span>utilization</span>
+                        </small>
+                        <strong>
+                          {ownerEnablementMetrics.contentUtilization.toFixed(1)}
+                          %
+                        </strong>
+                        <span className="metrics-enablement-status">
+                          {
+                            enablementStatusLabels[
+                              ownerEnablementMetrics.contentStatus
+                            ]
+                          }
+                        </span>
+                        <small className="metrics-enablement-detail">
+                          {ownerEnablementMetrics.contentDeals} of{' '}
+                          {ownerEnablementMetrics.contentDeals +
+                            ownerEnablementMetrics.noContentDeals}{' '}
+                          closed deals used content
+                        </small>
+                      </div>
+                      <div
+                        className="metrics-kpi"
+                        data-status={ownerEnablementMetrics.rampStatus}
+                      >
+                        <small className="metrics-enablement-card-title">
+                          <span>Time to first</span>
+                          <span>qualified opp.</span>
+                        </small>
+                        <strong>
+                          {ownerEnablement.daysToFirstQualifiedOpportunity} days
+                        </strong>
+                        <span className="metrics-enablement-status">
+                          {
+                            enablementStatusLabels[
+                              ownerEnablementMetrics.rampStatus
+                            ]
+                          }
+                        </span>
+                        <small className="metrics-enablement-detail">
+                          Owner-specific demo sample
+                        </small>
+                      </div>
+                      <div
+                        className="metrics-kpi"
+                        data-status={ownerEnablementMetrics.winRateStatus}
+                      >
+                        <small className="metrics-enablement-card-title">
+                          <span>Win-rate</span>
+                          <span>association</span>
+                        </small>
+                        <strong>
+                          {ownerEnablementMetrics.winRateGap > 0 ? '+' : ''}
+                          {ownerEnablementMetrics.winRateGap.toFixed(1)} pp
+                        </strong>
+                        <span className="metrics-enablement-status">
+                          {
+                            enablementStatusLabels[
+                              ownerEnablementMetrics.winRateStatus
+                            ]
+                          }
+                        </span>
+                        <small className="metrics-enablement-detail">
+                          {ownerEnablementMetrics.contentWinRate.toFixed(1)}%
+                          with content vs{' '}
+                          {ownerEnablementMetrics.noContentWinRate.toFixed(1)}%
+                          without · n={ownerEnablementMetrics.contentDeals}/
+                          {ownerEnablementMetrics.noContentDeals}
+                        </small>
+                      </div>
+                    </div>
+                    <small className="metrics-enablement-note">
+                      Synthetic sample for {deal.rep}. Suggested demo cutoffs
+                      (good/watch): training 90/75%, content 70/50%, time 45/60
+                      days, win-rate gap 5/0 pp. The win-rate difference is
+                      descriptive and does not establish causation.
+                    </small>
+                  </section>
+                ) : (
+                  <section className="metrics-enablement" role="alert">
+                    <h3>Sales enablement</h3>
+                    <p>
+                      Owner-specific synthetic enablement data is unavailable
+                      for {deal.rep}.
+                    </p>
+                  </section>
+                )}
               </>
             )}
             {i === 1 && <RequestPanel key={id} mode="plan" selected={deal} />}
             {i === 2 && (
               <>
                 <section className="card">
-                  <small>Simulated first-year pipeline · {snapshot}</small>
-                  <h2>{money(team.pipelineUSD)} open</h2>
-                  <p>
-                    {team.open} open · {team.largeDeals} at $100K+ · {team.won}{' '}
-                    wins from {team.closed} closed · {team.winRate} win rate
-                  </p>
-                  {studies.map((s) => (
-                    <p key={s.name}>
-                      {s.name} · {s.open} open · {money(s.pipelineUSD)}
-                    </p>
-                  ))}
-                  <h3>Industry pipeline</h3>
-                  {sectors.map((s) => (
-                    <p key={s.name}>
-                      {s.name} · {s.open} open · {money(s.pipelineUSD)}
-                    </p>
-                  ))}
+                  <div className="metrics-overview">
+                    <div>
+                      <small>Simulated first-year pipeline · {snapshot}</small>
+                      <h2>{money(team.pipelineUSD)} open</h2>
+                    </div>
+                    <div className="metrics-kpis">
+                      {[
+                        { label: 'Open deals', value: team.open },
+                        { label: '$100K+ deals', value: team.largeDeals },
+                        { label: 'Closed deals', value: team.closed },
+                        { label: 'Win rate', value: team.winRate },
+                      ].map((metric) => (
+                        <div className="metrics-kpi" key={metric.label}>
+                          <small>{metric.label}</small>
+                          <strong>{metric.value}</strong>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="metrics-breakdowns">
+                    <div>
+                      <h3>Pipeline by workflow</h3>
+                      <small>Select a workflow · % of open pipeline</small>
+                      {workflowsByPipeline.map((study) => (
+                        <button
+                          type="button"
+                          className="metrics-breakdown-row metrics-workflow-button"
+                          key={study.name}
+                          aria-pressed={workflowFilter === study.name}
+                          onClick={() => {
+                            setHoveredPieIndustry(null);
+                            setWorkflowFilter((current) =>
+                              current === study.name ? '' : study.name,
+                            );
+                          }}
+                        >
+                          <div className="metrics-breakdown-heading">
+                            <span className="metrics-category-label">
+                              <span
+                                className="metrics-category-dot"
+                                style={{
+                                  backgroundColor:
+                                    workflowColors[study.name] ?? '#718096',
+                                }}
+                                aria-hidden="true"
+                              />
+                              {study.name}
+                            </span>
+                            <strong>{money(study.pipelineUSD)}</strong>
+                          </div>
+                          <div className="metrics-bar" aria-hidden="true">
+                            {workflowFilter === study.name ? (
+                              <span
+                                className="metrics-bar-total"
+                                style={{
+                                  width: `${percentOf(study.pipelineUSD, team.pipelineUSD)}%`,
+                                }}
+                              >
+                                {workflowIndustryBreakdown.map((sector) => (
+                                  <span
+                                    className="metrics-bar-segment"
+                                    key={sector.name}
+                                    style={{
+                                      width: `${percentOf(sector.pipelineUSD, study.pipelineUSD)}%`,
+                                      backgroundColor:
+                                        industryColors[sector.name] ?? '#718096',
+                                    }}
+                                  />
+                                ))}
+                              </span>
+                            ) : (
+                              <span
+                                style={{
+                                  width: `${percentOf(study.pipelineUSD, team.pipelineUSD)}%`,
+                                  backgroundColor:
+                                    workflowColors[study.name] ?? '#718096',
+                                }}
+                              />
+                            )}
+                          </div>
+                          <small>
+                            {study.open} open ·{' '}
+                            {percentOf(study.pipelineUSD, team.pipelineUSD).toFixed(1)}% of open pipeline
+                          </small>
+                        </button>
+                      ))}
+                    </div>
+                    <div>
+                      <div className="metrics-industry-header">
+                        <div>
+                          <h3>
+                            {selectedWorkflow
+                              ? `${selectedWorkflow.name} by industry`
+                              : 'Pipeline by industry'}
+                          </h3>
+                          <small>
+                            {selectedWorkflow
+                              ? `${money(selectedWorkflow.pipelineUSD)} open pipeline · industry shares sum to 1`
+                              : 'Share of open pipeline · same scale as workflows'}
+                          </small>
+                        </div>
+                        {selectedWorkflow && (
+                          <button
+                            type="button"
+                            className="metrics-reset"
+                            onClick={() => {
+                              setHoveredPieIndustry(null);
+                              setWorkflowFilter('');
+                            }}
+                          >
+                            All workflows
+                          </button>
+                        )}
+                      </div>
+                      {workflowIndustryBreakdown.length === 0 && (
+                        <p>No open pipeline for this workflow.</p>
+                      )}
+                      {selectedWorkflow &&
+                        workflowIndustryBreakdown.length > 0 && (
+                          <div className="metrics-industry-pie-summary">
+                            <svg
+                              className="metrics-industry-pie"
+                              viewBox="0 0 100 100"
+                              role="img"
+                              aria-label={`${selectedWorkflow.name} industry share pie chart: ${workflowPieSlices
+                                .map(
+                                  (slice) =>
+                                    `${slice.name} ${percentOf(
+                                      slice.pipelineUSD,
+                                      selectedWorkflow.pipelineUSD,
+                                    ).toFixed(1)}%`,
+                                )
+                                .join(', ')}`}
+                              onMouseLeave={() => setHoveredPieIndustry(null)}
+                            >
+                              {workflowPieSlices.map((slice) => (
+                                <path
+                                  key={slice.name}
+                                  d={pieSlicePath(slice.start, slice.end)}
+                                  fill={slice.color}
+                                  stroke="white"
+                                  strokeWidth="1"
+                                  onMouseEnter={() =>
+                                    setHoveredPieIndustry(slice.name)
+                                  }
+                                >
+                                  <title>
+                                    {slice.name}: {money(slice.pipelineUSD)} ·{' '}
+                                    {percentOf(
+                                      slice.pipelineUSD,
+                                      selectedWorkflow.pipelineUSD,
+                                    ).toFixed(1)}
+                                    % ({(slice.pipelineUSD / selectedWorkflow.pipelineUSD).toFixed(3)} of 1)
+                                  </title>
+                                </path>
+                              ))}
+                            </svg>
+                            <div
+                              className="metrics-pie-detail"
+                              role="status"
+                              aria-live="polite"
+                            >
+                              {hoveredPieSlice ? (
+                                <>
+                                  <strong>{hoveredPieSlice.name}</strong>
+                                  <small>
+                                    {money(hoveredPieSlice.pipelineUSD)} ·{' '}
+                                    {percentOf(
+                                      hoveredPieSlice.pipelineUSD,
+                                      selectedWorkflow.pipelineUSD,
+                                    ).toFixed(1)}
+                                    % of workflow
+                                  </small>
+                                  <small>
+                                    {(
+                                      hoveredPieSlice.pipelineUSD /
+                                      selectedWorkflow.pipelineUSD
+                                    ).toFixed(3)}{' '}
+                                    of 1
+                                  </small>
+                                </>
+                              ) : (
+                                <>
+                                  <strong>Share of workflow</strong>
+                                  <small>Hover a slice for its amount and share</small>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      {workflowIndustryBreakdown.map((sector) => (
+                        <div className="metrics-breakdown-row" key={sector.name}>
+                          <div className="metrics-breakdown-heading">
+                            <span className="metrics-category-label">
+                              <span
+                                className="metrics-category-dot"
+                                style={{
+                                  backgroundColor:
+                                    industryColors[sector.name] ?? '#718096',
+                                }}
+                                aria-hidden="true"
+                              />
+                              {sector.name}
+                            </span>
+                            <strong>{money(sector.pipelineUSD)}</strong>
+                          </div>
+                          <div className="metrics-bar" aria-hidden="true">
+                            <span
+                              style={{
+                                width: selectedWorkflow
+                                  ? `${percentOf(sector.pipelineUSD, selectedWorkflow.pipelineUSD)}%`
+                                  : `${percentOf(sector.pipelineUSD, team.pipelineUSD)}%`,
+                                backgroundColor:
+                                  industryColors[sector.name] ?? '#718096',
+                              }}
+                            />
+                          </div>
+                          <small>
+                            {sector.open} open
+                            {' · '}
+                            {selectedWorkflow &&
+                              `${(
+                                sector.pipelineUSD / selectedWorkflow.pipelineUSD
+                              ).toFixed(3)} of 1 · `}
+                            {percentOf(
+                              sector.pipelineUSD,
+                              selectedWorkflow?.pipelineUSD ?? team.pipelineUSD,
+                            ).toFixed(1)}
+                            {selectedWorkflow
+                              ? '% of workflow'
+                              : '% of open pipeline'}
+                          </small>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                   <h3>Salespeople</h3>
                   <div className="rep-filters">
                     <input
@@ -740,8 +1372,26 @@ function Workspace() {
                         <>
                           {filteredReps.map((r) => (
                             <tr key={r.rep}>
+                              <td>
+                                <span className="rep-profile">
+                                  <button
+                                    type="button"
+                                    className="rep-profile-trigger"
+                                    aria-label={`Show fictional profile for ${r.rep}`}
+                                    onMouseEnter={(event) =>
+                                      showRepProfile(r.rep, event.currentTarget)
+                                    }
+                                    onMouseLeave={scheduleRepProfileClose}
+                                    onFocus={(event) =>
+                                      showRepProfile(r.rep, event.currentTarget)
+                                    }
+                                    onBlur={scheduleRepProfileClose}
+                                  >
+                                    {r.rep}
+                                  </button>
+                                </span>
+                              </td>
                               {[
-                                r.rep,
                                 r.region,
                                 r.won,
                                 r.lost,
@@ -889,6 +1539,53 @@ function Workspace() {
           </div>
         ))}
       </div>
+      {activeRepProfile && shownProfile && (
+        <div
+          className="rep-profile-popover"
+          role="group"
+          aria-label={`${activeRepProfile.rep} fictional demo profile`}
+          style={{
+            left: activeRepProfile.left,
+            top: activeRepProfile.top,
+            maxHeight: activeRepProfile.maxHeight,
+            transform:
+              activeRepProfile.placement === 'above'
+                ? 'translateY(-100%)'
+                : undefined,
+          }}
+          onMouseEnter={keepRepProfileOpen}
+          onMouseLeave={scheduleRepProfileClose}
+          onFocusCapture={keepRepProfileOpen}
+          onBlurCapture={scheduleRepProfileClose}
+        >
+          <strong>{shownProfile.title}</strong>
+          <p>{shownProfile.bio}</p>
+          <small>Fictional demo links · not real accounts</small>
+          <span className="rep-profile-links">
+            <a
+              href={`https://www.linkedin.com/in/${shownProfile.handles.linkedin}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              LinkedIn
+            </a>
+            <a
+              href={`https://www.instagram.com/${shownProfile.handles.instagram}/`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Instagram
+            </a>
+            <a
+              href={`https://github.com/${shownProfile.handles.github}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              GitHub
+            </a>
+          </span>
+        </div>
+      )}
     </main>
   );
 }

@@ -1,0 +1,62 @@
+[
+  {
+    "rep": "Avery Chen",
+    "trainingAssigned": 8,
+    "trainingCompleted": 8,
+    "daysToFirstQualifiedOpportunity": 45,
+    "contentWins": 4,
+    "contentLosses": 4,
+    "noContentWins": 5,
+    "noContentLosses": 7
+  },
+  {
+    "rep": "Imani Brooks",
+    "trainingAssigned": 8,
+    "trainingCompleted": 7,
+    "daysToFirstQualifiedOpportunity": 49,
+    "contentWins": 6,
+    "contentLosses": 5,
+    "noContentWins": 5,
+    "noContentLosses": 4
+  },
+  {
+    "rep": "Jules Park",
+    "trainingAssigned": 8,
+    "trainingCompleted": 6,
+    "daysToFirstQualifiedOpportunity": 52,
+    "contentWins": 3,
+    "contentLosses": 7,
+    "noContentWins": 3,
+    "noContentLosses": 7
+  },
+  {
+    "rep": "Kai Morgan",
+    "trainingAssigned": 8,
+    "trainingCompleted": 7,
+    "daysToFirstQualifiedOpportunity": 57,
+    "contentWins": 4,
+    "contentLosses": 6,
+    "noContentWins": 4,
+    "noContentLosses": 6
+  },
+  {
+    "rep": "Noor Ellis",
+    "trainingAssigned": 8,
+    "trainingCompleted": 8,
+    "daysToFirstQualifiedOpportunity": 61,
+    "contentWins": 6,
+    "contentLosses": 5,
+    "noContentWins": 4,
+    "noContentLosses": 5
+  },
+  {
+    "rep": "Sam Rivera",
+    "trainingAssigned": 8,
+    "trainingCompleted": 6,
+    "daysToFirstQualifiedOpportunity": 63,
+    "contentWins": 4,
+    "contentLosses": 7,
+    "noContentWins": 3,
+    "noContentLosses": 6
+  }
+]
